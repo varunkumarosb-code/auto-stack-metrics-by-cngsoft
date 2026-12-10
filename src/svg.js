@@ -78,7 +78,7 @@ function streakCard({ width = 495, total = 0, current = 0, longest = 0, brand = 
  * Stats card: repos, commits, PRs, stars.
  */
 function statsCard({ width = 495, repos = 0, commits = 0, prs = 0, stars = 0, brand = 'GitHub' }) {
-  const height = 150;
+  const height = 172;
   const row = (y, label, value) =>
     `<g class="fade">
        <text class="label" x="20" y="${y}">${label}</text>
@@ -89,7 +89,7 @@ function statsCard({ width = 495, repos = 0, commits = 0, prs = 0, stars = 0, br
   ${row(84, '💾 Total Commits', commits)}
   ${row(110, '🔀 Pull Requests', prs)}
   ${row(136, '⭐ Total Stars', stars)}
-  <text class="label" x="20" y="${height - 8}">${escapeXml(brand)} stats</text>
+  <text class="label" x="20" y="${height - 12}">${escapeXml(brand)} stats</text>
 `;
   return wrapCard({ width, height, title: '📊 Profile Stats', body });
 }
