@@ -1,0 +1,44 @@
+{
+  "name": "auto-stack-metrics-by-cngsoft",
+  "version": "1.0.0",
+  "description": "Auto-detects tech stack and generates self-hosted animated profile streak, stats, and language cards for GitHub & GitLab.",
+  "type": "commonjs",
+  "main": "src/index.js",
+  "license": "MIT",
+  "author": {
+    "name": "CnG Soft",
+    "url": "https://github.com/varunkumarosb-code"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/varunkumarosb-code/auto-stack-metrics-by-cngsoft.git"
+  },
+  "homepage": "https://github.com/varunkumarosb-code/auto-stack-metrics-by-cngsoft#readme",
+  "bugs": {
+    "url": "https://github.com/varunkumarosb-code/auto-stack-metrics-by-cngsoft/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "start": "node src/index.js",
+    "check": "node --check src/index.js && node --check src/detector.js && node --check src/github.js && node --check src/gitlab.js && node --check src/svg.js"
+  },
+  "keywords": [
+    "github-action",
+    "gitlab-ci",
+    "devops",
+    "profile-readme",
+    "contribution-streak",
+    "tech-stack-detection",
+    "svg-cards"
+  ],
+  "files": [
+    "action.yml",
+    "src/",
+    "templates/",
+    "LICENSE",
+    "README.md"
+  ]
+}

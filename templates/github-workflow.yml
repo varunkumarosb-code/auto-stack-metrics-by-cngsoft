@@ -1,0 +1,34 @@
+# Auto Stack Metrics by CnG Soft — GitHub Actions workflow
+# Place this file at .github/workflows/auto-stack-metrics.yml in your profile repo.
+name: Auto Stack Metrics
+
+on:
+  schedule:
+    # Weekly refresh (Mondays 00:00 UTC)
+    - cron: '0 0 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  metrics:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate stack metrics
+        uses: varunkumarosb-code/auto-stack-metrics-by-cngsoft@v1
+        with:
+          token: ${{ secrets.PAT_TOKEN || github.token }}
+          output-dir: assets
+          card-width: '495'
+          timezone: 'Asia/Kolkata'
+          readme-path: README.md
+
+      - name: Commit updated cards
+        run: |
+          git config user.name "auto-stack-metrics[bot]"
+          git config user.email "auto-stack-metrics[bot]@users.noreply.github.com"
+          git add assets/ README.md
+          git diff --cached --quiet || git commit -m "chore: refresh auto stack metrics" && git push

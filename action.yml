@@ -1,0 +1,38 @@
+name: 'Auto Stack Metrics by CnG Soft'
+description: 'Auto-detects tech stack and generates self-hosted animated profile streak, stats, and language cards for GitHub & GitLab.'
+author: 'CnG Soft'
+branding:
+  icon: 'zap'
+  color: 'orange'
+inputs:
+  token:
+    description: 'Personal Access Token with repo read scopes to inspect private repos (falls back to GITHUB_TOKEN)'
+    required: false
+    default: ''
+  output-dir:
+    description: 'Directory where SVG cards will be written'
+    required: false
+    default: 'assets'
+  card-width:
+    description: 'Width of generated cards in pixels'
+    required: false
+    default: '495'
+  timezone:
+    description: 'Timezone for streak calculation'
+    required: false
+    default: 'Asia/Kolkata'
+  readme-path:
+    description: 'Path to target profile README.md'
+    required: false
+    default: 'README.md'
+runs:
+  using: 'composite'
+  steps:
+    - run: node ${{ github.action_path }}/src/index.js
+      shell: bash
+      env:
+        INPUT_TOKEN: ${{ inputs.token }}
+        INPUT_OUTPUT_DIR: ${{ inputs.output-dir }}
+        INPUT_CARD_WIDTH: ${{ inputs.card-width }}
+        INPUT_TIMEZONE: ${{ inputs.timezone }}
+        INPUT_README_PATH: ${{ inputs.readme-path }}
