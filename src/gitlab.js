@@ -9,8 +9,26 @@
 const fs = require('fs');
 const path = require('path');
 const { streakCard, statsCard, languagesCard } = require('./svg');
-const { detectStack, badgesMarkdown } = require('./detector');
+const { detectStack, detectStackFromFiles, badgesMarkdown } = require('./detector');
 const { updateReadme } = require('./github');
+
+const MANIFEST_NAMES = new Set([
+  'package.json',
+  'wrangler.toml',
+  'requirements.txt',
+  'Pipfile',
+  'pyproject.toml',
+  'go.mod',
+  'pubspec.yaml',
+  'render.yaml',
+  'vercel.json',
+  'cron.yaml',
+  'cron.yml',
+  'crontab',
+  'pocketbase',
+  'pb_data',
+  'pocketbase.exe',
+]);
 
 async function glFetch(url, token) {
   const res = await fetch(url, {
@@ -64,7 +82,48 @@ async function getUserStats(apiBase, token, username) {
     .sort((a, b) => b.percent - a.percent)
     .slice(0, 5);
 
-  return { repos: projects.length, stars, commits, languages, user };
+  return { repos: projects.length, stars, commits, languages, user, projects };
+}
+
+async function detectStackAcrossProjects(apiBase, token, projects, localBadges) {
+  const merged = new Map();
+  for (const b of localBadges || []) merged.set(b.name, b);
+
+  for (const p of (projects || []).slice(0, 15)) {
+    try {
+      const tree = await glFetch(`${apiBase}/projects/${p.id}/repository/tree?per_page=100`, token);
+      if (!Array.isArray(tree)) continue;
+      const filesMap = {};
+      const ref = encodeURIComponent(p.default_branch || 'main');
+      for (const item of tree) {
+        if (!MANIFEST_NAMES.has(item.name)) continue;
+        if (item.type === 'tree') {
+          filesMap[item.name] = '';
+          continue;
+        }
+        try {
+          const res = await fetch(
+            `${apiBase}/projects/${p.id}/repository/files/${encodeURIComponent(item.name)}/raw?ref=${ref}`,
+            {
+              headers: {
+                'Private-Token': token || '',
+                'User-Agent': 'auto-stack-metrics-by-cngsoft',
+              },
+            }
+          );
+          filesMap[item.name] = res.ok ? await res.text() : '';
+        } catch {
+          filesMap[item.name] = '';
+        }
+      }
+      for (const b of detectStackFromFiles(filesMap)) {
+        if (!merged.has(b.name)) merged.set(b.name, b);
+      }
+    } catch {
+      /* ignore projects without repository tree */
+    }
+  }
+  return Array.from(merged.values());
 }
 
 async function run({ token, outputDir, cardWidth, readmePath, username, apiBase }) {
@@ -90,7 +149,8 @@ async function run({ token, outputDir, cardWidth, readmePath, username, apiBase 
     languagesCard({ width, languages: stats.languages, brand: 'GitLab' })
   );
 
-  const badges = detectStack(process.cwd());
+  const localBadges = detectStack(process.cwd());
+  const badges = await detectStackAcrossProjects(base, token, stats.projects, localBadges);
   const block = [
     '## 🛠 Tech Stack',
     '',

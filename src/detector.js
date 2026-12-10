@@ -17,14 +17,6 @@ function badge(name, color, logo = '') {
   };
 }
 
-function readJson(file) {
-  try {
-    return JSON.parse(fs.readFileSync(file, 'utf8'));
-  } catch {
-    return null;
-  }
-}
-
 function readText(file) {
   try {
     return fs.readFileSync(file, 'utf8');
@@ -46,13 +38,7 @@ function has(deps, name) {
   return Object.prototype.hasOwnProperty.call(deps, name);
 }
 
-/**
- * detectStack(rootDir) -> [{ name, url }]
- * Inspects package.json, wrangler.toml, requirements.txt/Pipfile,
- * go.mod, pubspec.yaml, render.yaml, vercel.json, cron, PocketBase.
- */
-function detectStack(rootDir) {
-  const dir = rootDir || process.cwd();
+function detectStackFromFiles(filesMap) {
   const badges = [];
   const seen = new Set();
   const add = (name, color, logo) => {
@@ -60,10 +46,16 @@ function detectStack(rootDir) {
     seen.add(name);
     badges.push(badge(name, color, logo));
   };
+  const hasFile = (name) => Object.prototype.hasOwnProperty.call(filesMap, name);
+  const fileText = (name) => (typeof filesMap[name] === 'string' ? filesMap[name] : '');
 
-  // --- package.json (Node / JS frameworks) ---
-  const pkg = readJson(path.join(dir, 'package.json'));
-  if (pkg) {
+  let pkg = null;
+  if (hasFile('package.json')) {
+    try {
+      pkg = JSON.parse(fileText('package.json'));
+    } catch {
+      pkg = {};
+    }
     add('Node.js', '339933', 'nodedotjs');
     const deps = allDeps(pkg);
     if (has(deps, 'react')) add('React', '61DAFB', 'react');
@@ -88,17 +80,13 @@ function detectStack(rootDir) {
     if (has(deps, 'expo')) add('Expo', '000020', 'expo');
   }
 
-  // --- wrangler.toml (Cloudflare Workers) ---
-  if (exists(dir, 'wrangler.toml')) {
+  if (hasFile('wrangler.toml')) {
     add('Cloudflare Workers', 'F38020', 'cloudflare');
   }
 
-  // --- Python: requirements.txt / Pipfile / pyproject.toml ---
-  if (exists(dir, 'requirements.txt') || exists(dir, 'Pipfile') || exists(dir, 'pyproject.toml')) {
+  if (hasFile('requirements.txt') || hasFile('Pipfile') || hasFile('pyproject.toml')) {
     add('Python', '3776AB', 'python');
-    const reqs = readText(path.join(dir, 'requirements.txt')).toLowerCase();
-    const pipfile = readText(path.join(dir, 'Pipfile')).toLowerCase();
-    const blob = reqs + '\n' + pipfile;
+    const blob = (fileText('requirements.txt') + '\n' + fileText('Pipfile')).toLowerCase();
     if (blob.includes('django')) add('Django', '092E2B', 'django');
     if (blob.includes('flask')) add('Flask', '000000', 'flask');
     if (blob.includes('fastapi')) add('FastAPI', '009688', 'fastapi');
@@ -107,37 +95,21 @@ function detectStack(rootDir) {
     if (blob.includes('pytest')) add('Pytest', '0A9EDC', 'pytest');
   }
 
-  // --- Go ---
-  if (exists(dir, 'go.mod')) {
-    add('Go', '00ADD8', 'go');
-  }
+  if (hasFile('go.mod')) add('Go', '00ADD8', 'go');
 
-  // --- Flutter / Dart ---
-  if (exists(dir, 'pubspec.yaml')) {
+  if (hasFile('pubspec.yaml')) {
     add('Flutter', '02569B', 'flutter');
     add('Dart', '0175C2', 'dart');
   }
 
-  // --- Render ---
-  if (exists(dir, 'render.yaml')) {
-    add('Render', '46E3B7', 'render');
-  }
+  if (hasFile('render.yaml')) add('Render', '46E3B7', 'render');
+  if (hasFile('vercel.json')) add('Vercel', '000000', 'vercel');
+  if (hasFile('cron.yaml') || hasFile('cron.yml') || hasFile('crontab')) add('Cron', 'F6D32B', 'cron');
 
-  // --- Vercel ---
-  if (exists(dir, 'vercel.json')) {
-    add('Vercel', '000000', 'vercel');
-  }
-
-  // --- Cron (scheduled jobs) ---
-  if (exists(dir, 'cron.yaml') || exists(dir, 'cron.yml') || exists(dir, 'crontab')) {
-    add('Cron', 'F6D32B', 'cron');
-  }
-
-  // --- PocketBase ---
   if (
-    exists(dir, 'pocketbase') ||
-    exists(dir, 'pb_data') ||
-    exists(dir, 'pocketbase.exe') ||
+    hasFile('pocketbase') ||
+    hasFile('pb_data') ||
+    hasFile('pocketbase.exe') ||
     (pkg && (has(allDeps(pkg), 'pocketbase') || has(allDeps(pkg), 'pocketbase-js')))
   ) {
     add('PocketBase', 'B8DBE4', 'pocketbase');
@@ -146,9 +118,42 @@ function detectStack(rootDir) {
   return badges;
 }
 
+/**
+ * detectStack(rootDir) -> [{ name, url }]
+ * Inspects package.json, wrangler.toml, requirements.txt/Pipfile,
+ * go.mod, pubspec.yaml, render.yaml, vercel.json, cron, PocketBase.
+ */
+function detectStack(rootDir) {
+  const dir = rootDir || process.cwd();
+  const candidates = [
+    'package.json',
+    'wrangler.toml',
+    'requirements.txt',
+    'Pipfile',
+    'pyproject.toml',
+    'go.mod',
+    'pubspec.yaml',
+    'render.yaml',
+    'vercel.json',
+    'cron.yaml',
+    'cron.yml',
+    'crontab',
+    'pocketbase',
+    'pb_data',
+    'pocketbase.exe',
+  ];
+  const filesMap = {};
+  for (const name of candidates) {
+    if (exists(dir, name)) {
+      filesMap[name] = name === 'pb_data' ? '' : readText(path.join(dir, name));
+    }
+  }
+  return detectStackFromFiles(filesMap);
+}
+
 /** Render badges as a Markdown row. */
 function badgesMarkdown(badges) {
   return badges.map((b) => `![${b.name}](${b.url})`).join(' ');
 }
 
-module.exports = { detectStack, badgesMarkdown, badge };
+module.exports = { detectStack, detectStackFromFiles, badgesMarkdown, badge };
