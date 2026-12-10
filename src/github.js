@@ -10,7 +10,7 @@
 const fs = require('fs');
 const path = require('path');
 const { streakCard, statsCard, languagesCard } = require('./svg');
-const { detectStack, badgesMarkdown } = require('./detector');
+const { detectStack, detectStackFromFiles, badgesMarkdown } = require('./detector');
 
 const START = '<!-- AUTO-STACK:START -->';
 const END = '<!-- AUTO-STACK:END -->';
@@ -76,10 +76,25 @@ function streaksFromCalendar(calendar) {
 }
 
 async function getRepoStats(token, username) {
-  const repos = await ghFetch(
-    `https://api.github.com/users/${encodeURIComponent(username)}/repos?per_page=100&type=owner`,
-    token
-  );
+  let repos;
+  if (token) {
+    try {
+      repos = await ghFetch(
+        'https://api.github.com/user/repos?affiliation=owner&per_page=100&sort=pushed',
+        token
+      );
+    } catch {
+      repos = await ghFetch(
+        `https://api.github.com/users/${encodeURIComponent(username)}/repos?per_page=100&type=owner&sort=pushed`,
+        token
+      );
+    }
+  } else {
+    repos = await ghFetch(
+      `https://api.github.com/users/${encodeURIComponent(username)}/repos?per_page=100&type=owner&sort=pushed`,
+      token
+    );
+  }
   let stars = 0;
   const langBytes = {};
   for (const repo of repos) {
@@ -96,7 +111,67 @@ async function getRepoStats(token, username) {
     .map(([name, bytes]) => ({ name, percent: Math.round((bytes / totalBytes) * 1000) / 10 }))
     .sort((a, b) => b.percent - a.percent)
     .slice(0, 5);
-  return { repos: repos.length, stars, languages };
+  return { repos: repos.length, stars, languages, repoList: repos };
+}
+
+const MANIFEST_NAMES = new Set([
+  'package.json',
+  'wrangler.toml',
+  'requirements.txt',
+  'Pipfile',
+  'pyproject.toml',
+  'go.mod',
+  'pubspec.yaml',
+  'render.yaml',
+  'vercel.json',
+  'cron.yaml',
+  'cron.yml',
+  'crontab',
+  'pocketbase',
+  'pb_data',
+  'pocketbase.exe',
+]);
+
+async function detectStackAcrossRepos(token, repos, localBadges) {
+  const merged = new Map();
+  for (const b of localBadges || []) merged.set(b.name, b);
+
+  const recent = (repos || []).slice(0, 15);
+  for (const repo of recent) {
+    if (!repo || !repo.full_name) continue;
+    try {
+      const contents = await ghFetch(
+        `https://api.github.com/repos/${repo.full_name}/contents`,
+        token
+      );
+      if (!Array.isArray(contents)) continue;
+      const filesMap = {};
+      for (const item of contents) {
+        if (!MANIFEST_NAMES.has(item.name)) continue;
+        if (item.type === 'dir' || !item.download_url) {
+          filesMap[item.name] = '';
+          continue;
+        }
+        try {
+          const res = await fetch(item.download_url, {
+            headers: {
+              'User-Agent': 'auto-stack-metrics-by-cngsoft',
+              ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            },
+          });
+          filesMap[item.name] = res.ok ? await res.text() : '';
+        } catch {
+          filesMap[item.name] = '';
+        }
+      }
+      for (const b of detectStackFromFiles(filesMap)) {
+        if (!merged.has(b.name)) merged.set(b.name, b);
+      }
+    } catch {
+      /* ignore repos without root contents */
+    }
+  }
+  return Array.from(merged.values());
 }
 
 async function getCommitAndPrCounts(token, username) {
@@ -168,7 +243,8 @@ async function run({ token, outputDir, cardWidth, readmePath, username }) {
     languagesCard({ width, languages: repoStats.languages, brand: 'GitHub' })
   );
 
-  const badges = detectStack(process.cwd());
+  const localBadges = detectStack(process.cwd());
+  const badges = await detectStackAcrossRepos(token, repoStats.repoList, localBadges);
   const block = [
     '## 🛠 Tech Stack',
     '',
