@@ -1,0 +1,21 @@
+# Auto Stack Metrics by CnG Soft — GitLab CI
+# Place this file at .gitlab-ci.yml in your profile repo and create a
+# scheduled pipeline (Build > Pipeline schedules) for automatic refresh.
+stages:
+  - metrics
+
+auto-stack-metrics:
+  stage: metrics
+  image: node:20-alpine
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - git clone --depth 1 "https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.com/${CI_PROJECT_PATH}.git" repo
+    - cd repo
+    - git config user.name "auto-stack-metrics[bot]"
+    - git config user.email "auto-stack-metrics[bot]@users.noreply.gitlab.com"
+    - GITLAB_CI=true GITLAB_TOKEN="${GITLAB_TOKEN:-$CI_JOB_TOKEN}" INPUT_OUTPUT_DIR=assets INPUT_CARD_WIDTH=495 INPUT_TIMEZONE=Asia/Kolkata INPUT_README_PATH=README.md node /builds/auto-stack-metrics/src/index.js
+    - git add assets/ README.md
+    - git diff --cached --quiet || (git commit -m "chore: refresh auto stack metrics" && git push "https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.com/${CI_PROJECT_PATH}.git" HEAD:${CI_COMMIT_REF_NAME})

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="495" height="150" viewBox="0 0 495 150" role="img" aria-label="🔥 Contribution Streak">
+  <style>
+  .card { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; }
+  .title { font-size: 15px; font-weight: 600; fill: #e6edf3; }
+  .label { font-size: 12px; fill: #8b949e; }
+  .value { font-size: 13px; font-weight: 600; fill: #e6edf3; }
+  .big { font-size: 28px; font-weight: 700; fill: #FC6D26; }
+  .bar-bg { fill: #21262d; }
+  .bar-fg { fill: #FC6D26; transform-origin: 0 0; animation: grow 1.2s ease-out both; }
+  .flame { transform-origin: center; animation: pulse 1.6s ease-in-out infinite; }
+  .fade { animation: fadein 0.8s ease-out both; }
+  @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.15); } }
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+</style>
+  <rect class="card" x="0.5" y="0.5" width="494" height="149" rx="6" fill="#0d1117" stroke="#30363d"/>
+  <text class="title" x="20" y="30">🔥 Contribution Streak</text>
+  
+  <g class="flame" transform="translate(443,14)">
+    <text font-size="26">🔥</text>
+  </g>
+  <g class="fade" transform="translate(20,70)">
+       <text class="big" x="0" y="0">0</text>
+       <text class="label" x="0" y="22">Total Contributions</text>
+       
+     </g>
+  <g class="fade" transform="translate(187.5,70)">
+       <text class="big" x="0" y="0">0</text>
+       <text class="label" x="0" y="22">Current Streak</text>
+       
+     </g>
+  <g class="fade" transform="translate(345,70)">
+       <text class="big" x="0" y="0">0</text>
+       <text class="label" x="0" y="22">Longest Streak</text>
+       
+     </g>
+  <rect class="bar-bg" x="20" y="124" width="455" height="6" rx="3"/>
+  <rect class="bar-fg" x="20" y="124" width="455" height="6" rx="3"/>
+  <text class="label" x="20" y="116">Local contribution streak</text>
+
+</svg>

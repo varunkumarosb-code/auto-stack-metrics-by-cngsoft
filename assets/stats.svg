@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="495" height="150" viewBox="0 0 495 150" role="img" aria-label="📊 Profile Stats">
+  <style>
+  .card { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; }
+  .title { font-size: 15px; font-weight: 600; fill: #e6edf3; }
+  .label { font-size: 12px; fill: #8b949e; }
+  .value { font-size: 13px; font-weight: 600; fill: #e6edf3; }
+  .big { font-size: 28px; font-weight: 700; fill: #FC6D26; }
+  .bar-bg { fill: #21262d; }
+  .bar-fg { fill: #FC6D26; transform-origin: 0 0; animation: grow 1.2s ease-out both; }
+  .flame { transform-origin: center; animation: pulse 1.6s ease-in-out infinite; }
+  .fade { animation: fadein 0.8s ease-out both; }
+  @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.15); } }
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+</style>
+  <rect class="card" x="0.5" y="0.5" width="494" height="149" rx="6" fill="#0d1117" stroke="#30363d"/>
+  <text class="title" x="20" y="30">📊 Profile Stats</text>
+  
+  <g class="fade">
+       <text class="label" x="20" y="58">📦 Public Repositories</text>
+       <text class="value" x="475" y="58" text-anchor="end">0</text>
+     </g>
+  <g class="fade">
+       <text class="label" x="20" y="84">💾 Total Commits</text>
+       <text class="value" x="475" y="84" text-anchor="end">0</text>
+     </g>
+  <g class="fade">
+       <text class="label" x="20" y="110">🔀 Pull Requests</text>
+       <text class="value" x="475" y="110" text-anchor="end">0</text>
+     </g>
+  <g class="fade">
+       <text class="label" x="20" y="136">⭐ Total Stars</text>
+       <text class="value" x="475" y="136" text-anchor="end">0</text>
+     </g>
+  <text class="label" x="20" y="142">Local stats</text>
+
+</svg>
